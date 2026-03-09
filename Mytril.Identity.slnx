@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Mytril.Identity.Api/Mytril.Identity.Api.csproj" />
+    <Project Path="src/Mytril.Identity.Application/Mytril.Identity.Application.csproj" />
+    <Project Path="src/Mytril.Identity.Domain/Mytril.Identity.Domain.csproj" />
+    <Project Path="src/Mytril.Identity.Infrastructure/Mytril.Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mytril.Identity.Application.Tests/Mytril.Identity.Application.Tests.csproj" />
+    <Project Path="tests/Mytril.Identity.Domain.Tests/Mytril.Identity.Domain.Tests.csproj" />
+    <Project Path="tests/Mytril.Identity.Integration.Tests/Mytril.Identity.Integration.Tests.csproj" />
+  </Folder>
+</Solution>
