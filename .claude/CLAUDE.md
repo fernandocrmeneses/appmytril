@@ -28,7 +28,7 @@ Todos os produtos da plataforma delegam autenticação a este serviço. **Não h
 | Testes de integração | Microsoft.AspNetCore.Mvc.Testing | 10 |
 | Banco em testes | Testcontainers.PostgreSql | 3.x |
 | Logging | Serilog (JSON structured) | 4.x |
-| Validação | FluentValidation | 11.x |
+| Validação | DataAnnotations (nativo .NET) | — |
 | Migrations | EF Core Migrations | — |
 
 ---
@@ -165,9 +165,8 @@ Mytril.Identity/
 │       │   ├── LoginResponse.cs
 │       │   ├── ErrorResponse.cs
 │       │   └── MeResponse.cs
-│       ├── Validators/                   # FluentValidation
-│       │   ├── LoginRequestValidator.cs
-│       │   └── RefreshTokenRequestValidator.cs
+│       ├── Validators/                   # DataAnnotations customizados
+│       │   └── ValidAccessContextAttribute.cs
 │       ├── DependencyInjection/
 │       │   └── ApiExtensions.cs
 │       └── Program.cs
@@ -218,7 +217,7 @@ Domain      → (nenhum projeto interno)
 | **Domain** | Entidades, Value Objects, Enums, Interfaces de repositório, Interfaces de serviço, Domain Events, Exceções de domínio | EF Core, HttpClient, Redis, qualquer biblioteca externa |
 | **Application** | Use Cases, Commands/Queries, DTOs, mapeamentos, IUseCase | EF Core, Redis, ASP.NET, acesso direto ao banco |
 | **Infrastructure** | Implementações concretas, DbContext, migrations, providers | Regras de negócio, lógica de domínio |
-| **Api** | Controllers, Requests, Responses, Middlewares, FluentValidation, DI wiring | Lógica de negócio, acesso direto ao banco |
+| **Api** | Controllers, Requests, Responses, Middlewares, DataAnnotations, DI wiring | Lógica de negócio, acesso direto ao banco |
 
 ### 4.3 DDD — regras de modelagem
 
@@ -1196,7 +1195,56 @@ public sealed class AuthController(
 }
 ```
 
-### 8.2 ExceptionHandlerMiddleware
+### 8.2 Validação — DataAnnotations
+
+A validação de entrada usa **DataAnnotations nativo do .NET** (sem FluentValidation). O atributo `[ApiController]` retorna automaticamente `400 Bad Request` com os erros de validação.
+
+**Atributos padrão utilizados:**
+- `[Required]` — campo obrigatório
+- `[EmailAddress]` — formato de e-mail
+- `[MinLength(n)]` — comprimento mínimo
+
+**Atributo customizado para AccessContext:**
+```csharp
+// src/Mytril.Identity.Api/Validators/ValidAccessContextAttribute.cs
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter)]
+public sealed class ValidAccessContextAttribute : ValidationAttribute
+{
+    private static readonly HashSet<string> _valid = ["portal", "admin", "backoffice"];
+
+    public ValidAccessContextAttribute()
+        : base("AccessContext must be one of: portal, admin, backoffice.") { }
+
+    public override bool IsValid(object? value) =>
+        value is string s && _valid.Contains(s.ToLowerInvariant());
+}
+```
+
+**Exemplo de Request:**
+```csharp
+public sealed class LoginRequest
+{
+    [Required]
+    [EmailAddress]
+    public string Email { get; set; } = string.Empty;
+
+    [Required]
+    [MinLength(8)]
+    public string Password { get; set; } = string.Empty;
+
+    [Required]
+    public string TenantId { get; set; } = string.Empty;
+
+    [Required]
+    public string TenantProductId { get; set; } = string.Empty;
+
+    [Required]
+    [ValidAccessContext]
+    public string AccessContext { get; set; } = string.Empty;
+}
+```
+
+### 8.3 ExceptionHandlerMiddleware
 
 ```csharp
 // src/Mytril.Identity.Api/Middlewares/ExceptionHandlerMiddleware.cs
@@ -1636,7 +1684,7 @@ public class IdentityWebApplicationFactory : WebApplicationFactory<Program>, IAs
 ```json
 {
   "ConnectionStrings": {
-    "Postgres": "Host=localhost;Port=5432;Database=mytril_identity;Username=app;Password=secret",
+    "Postgres": "<connection-string-postgres>",
     "Redis": "localhost:6379"
   },
   "Jwt": {
@@ -1725,8 +1773,7 @@ Use esta lista na ordem indicada para implementar cada funcionalidade.
 - [ ] Implementar o Use Case
 - [ ] Garantir que todos os testes passam
 - [ ] Registrar no DI
-- [ ] Criar `Request` / `Response` na Api
-- [ ] Criar `FluentValidation` Validator para o Request
+- [ ] Criar `Request` / `Response` na Api com DataAnnotations (`[Required]`, `[EmailAddress]`, `[MinLength]`, atributos customizados)
 - [ ] Criar ou atualizar Controller
 - [ ] Escrever teste de integração de endpoint
 

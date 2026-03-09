@@ -1,12 +1,9 @@
 using System.Text;
-using FluentValidation;
-using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Mytril.Identity.Api.HealthChecks;
 using Mytril.Identity.Api.Options;
-using Mytril.Identity.Api.Validators;
 using Mytril.Identity.Infrastructure.Security;
 
 namespace Mytril.Identity.Api.DependencyInjection;
@@ -52,9 +49,6 @@ public static class ApiExtensions
 
         services.AddHealthChecks()
             .AddCheck<IdentityDatabaseHealthCheck>("identity-db");
-
-        services.AddFluentValidationAutoValidation();
-        services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
         var jwtOptions = configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
