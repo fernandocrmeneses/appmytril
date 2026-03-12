@@ -1,0 +1,50 @@
+services:
+  api:
+    image: ghcr.io/fernando-mytril/appmytril/identity-api:homol
+    container_name: homol_api
+    restart: always
+    ports:
+      - "3001:8080"
+    env_file:
+      - .env
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Staging
+      - ASPNETCORE_URLS=http://+:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - homol_net
+
+  postgres:
+    image: postgres:16
+    container_name: homol_postgres
+    restart: always
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_DB: appdb_homol
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d appdb_homol"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - homol_net
+
+volumes:
+  postgres_data:
+
+networks:
+  homol_net:
+    name: homol_net

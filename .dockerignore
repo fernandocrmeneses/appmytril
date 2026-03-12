@@ -1,0 +1,15 @@
+**/.vs
+**/.git
+**/.gitignore
+**/.dockerignore
+**/bin
+**/obj
+**/*.user
+**/*.suo
+**/Dockerfile*
+**/docker-compose*
+**/deploy
+**/.github
+**/tests
+**/*.md
+**/.claude

@@ -1,0 +1,50 @@
+services:
+  api:
+    image: ghcr.io/fernando-mytril/appmytril/identity-api:desenv
+    container_name: desenv_api
+    restart: always
+    ports:
+      - "3002:8080"
+    env_file:
+      - .env
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health/live || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - desenv_net
+
+  postgres:
+    image: postgres:16
+    container_name: desenv_postgres
+    restart: always
+    ports:
+      - "100.78.192.67:5434:5432"
+    environment:
+      POSTGRES_DB: appdb_desenv
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d appdb_desenv"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - desenv_net
+
+volumes:
+  postgres_data:
+
+networks:
+  desenv_net:
+    name: desenv_net
